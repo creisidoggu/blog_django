@@ -2,14 +2,14 @@
 export default {
   content: [
     "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
+    "./src/**/*.{js,jsx,ts,tsx}",
   ],
+  darkMode: 'class', // ← IMPORTANTE: asegúrate de que esté aquí
   theme: {
     extend: {
       colors: {
-        primary: '#2c3e50',
-        secondary: '#3498db',
-        accent: '#34495e',
+        primary: '#1f2937',
+        secondary: '#3b82f6',
       },
     },
   },
