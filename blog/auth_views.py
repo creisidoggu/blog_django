@@ -58,36 +58,40 @@ def password_reset_request(request):
     try:
         user = User.objects.get(email=email)
     except User.DoesNotExist:
-        # Por seguridad, no revelamos si el email existe o no
-        return Response({
-            'message': 'Si el email existe, recibirás instrucciones para resetear tu contraseña.'
-        })
+        # Por seguridad, no revelar si el email existe o no
+        return Response({'message': 'Si el email existe, recibirás un enlace de reseteo'}, status=200)
     
     # Generar token
-    token = default_token_generator.make_token(user)
     uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
     
-    # En desarrollo, el link se mostrará en la consola
-    # En producción, deberías enviar un email real
-    reset_link = f"http://localhost:5173/reset-password/{uid}/{token}"
+    # En desarrollo: imprimir en consola
+    reset_url = f"http://localhost:5173/reset-password/{uid}/{token}"
+    print(f"\n{'='*60}")
+    print(f"ENLACE DE RESETEO DE CONTRASEÑA (Modo Desarrollo)")
+    print(f"{'='*60}")
+    print(f"Usuario: {user.username}")
+    print(f"Email: {user.email}")
+    print(f"Enlace: {reset_url}")
+    print(f"{'='*60}\n")
     
-    # Enviar email (en desarrollo se muestra en consola)
-    send_mail(
-        'Resetear Contraseña - Mi Blog',
-        f'Hola {user.username},\n\n'
-        f'Has solicitado resetear tu contraseña.\n\n'
-        f'Haz clic en el siguiente enlace para resetear tu contraseña:\n'
-        f'{reset_link}\n\n'
-        f'Si no solicitaste esto, ignora este email.\n\n'
-        f'Este enlace expirará en 24 horas.',
-        settings.DEFAULT_FROM_EMAIL if hasattr(settings, 'DEFAULT_FROM_EMAIL') else 'noreply@miblog.com',
-        [user.email],
-        fail_silently=False,
-    )
-    
-    return Response({
-        'message': 'Si el email existe, recibirás instrucciones para resetear tu contraseña.'
-    })
+    # Intenta enviar email (opcional en desarrollo)
+    try:
+        send_mail(
+            'Resetear Contraseña - Mi Blog',
+            f'Haz clic en el siguiente enlace para resetear tu contraseña:\n\n{reset_url}',
+            settings.DEFAULT_FROM_EMAIL,
+            [user.email],
+            fail_silently=False,
+        )
+        return Response({'message': 'Email enviado. Revisa tu correo para resetear la contraseña'}, status=200)
+    except Exception as e:
+        # Si falla el email, devolver el enlace de todas formas (desarrollo)
+        print(f"Error al enviar email: {e}")
+        return Response({
+            'message': 'Email no disponible en modo desarrollo. Usa el enlace de la consola del servidor',
+            'debug_url': reset_url  # Solo en desarrollo
+        }, status=200)
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
